@@ -156,8 +156,6 @@ function(singularity_create_vst3_plugin target)
         VENDOR="${VST3_VENDOR}"
         URL="${VST3_URL}"
         EMAIL="${VST3_EMAIL}"
-        PLUGIN_CLASS=${PARAMS_PLUGIN_CLASS}
-        PLUGIN_CLASS_HEADER="${PARAMS_PLUGIN_CLASS_HEADER}"
         PLUGIN_NAME="${VST3_PLUGIN_TITLE}"
         $<$<CONFIG:Debug>:QT_QML_DEBUG>
     )

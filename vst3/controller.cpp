@@ -214,6 +214,7 @@ IPlugView* PLUGIN_API VST3Controller::createView (FIDString name)
     {
         // create your editor here and return a IPlugView ptr of it
         editor_ = new SingularityVST3Editor(this);
+        editor_->initialize();
         return editor_;
     }
     return nullptr;

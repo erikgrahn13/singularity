@@ -57,11 +57,16 @@ SingularityVST3Editor::SingularityVST3Editor(
       )
 {
     retainModuleForQml();
+}
+
+void SingularityVST3Editor::initialize()
+{
     initializeView();
 
     const auto size = getView().initialSize();
     setRect({0, 0, size.width(), size.height()});
 }
+
 
 double SingularityVST3Editor::getParameter(unsigned int id)
 {

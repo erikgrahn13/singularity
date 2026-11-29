@@ -23,6 +23,7 @@ class SingularityVST3Editor : public Steinberg::Vst::EditorView,
     public:
     explicit SingularityVST3Editor(Steinberg::Vst::EditController* controller); 
 
+    void initialize();
     double getParameter(unsigned int id) override;
     void setParameter(unsigned int id, double value) override;
     bool popUiAudioBlock(UiAudioBlock& block) override;
