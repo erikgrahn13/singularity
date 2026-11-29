@@ -53,20 +53,24 @@ function(singularity_create_clap_plugin target)
 
     target_link_libraries(${target}_CLAP PRIVATE clap-helpers ${target})
     set_target_properties(${target}_CLAP PROPERTIES OUTPUT_NAME "${target}")
+    target_include_directories(${target}_CLAP PRIVATE
+        ${SINGULARITY_ROOT_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         # target_link_libraries(${target}_CLAP PRIVATE -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/linux-clap-plugins.version)
-        # target_link_libraries(${target}_CLAP ${clap-helpers} ${target})
         target_link_libraries(${target}_CLAP PRIVATE -Wl,-z,defs)
         set_target_properties(${target}_CLAP 
             PROPERTIES 
                 SUFFIX ".clap" PREFIX ""
+                BUNDLE TRUE
                 CLAP_PLUGIN_PATH "$<TARGET_FILE:${target}_CLAP>"
         )
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         # target_link_options(clap-plugins PRIVATE -exported_symbols_list ${CMAKE_CURRENT_SOURCE_DIR}/macos-symbols.txt)
         set_target_properties(${target}_CLAP PROPERTIES
-            BUNDLE True
+            BUNDLE TRUE
             BUNDLE_EXTENSION clap
             MACOSX_BUNDLE_GUI_IDENTIFIER org.clap.example-plugins
             MACOSX_BUNDLE_BUNDLE_NAME clap-example-plugins
@@ -77,15 +81,16 @@ function(singularity_create_clap_plugin target)
         )
 
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-        set_target_properties(clap-plugins 
+        set_target_properties(${target}_CLAP 
             PROPERTIES 
                 SUFFIX ".clap" PREFIX ""
+                BUNDLE TRUE
                 CLAP_PLUGIN_PATH "$<TARGET_FILE:${target}_CLAP>"
         )
     endif()
 
     set_target_properties(${target}_CLAP
-        PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/out/CLAP"
+        PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/out/CLAP/${target}"
     )
 
     get_target_property(CLAP_PLUGIN ${target}_CLAP CLAP_PLUGIN_PATH)
@@ -95,6 +100,20 @@ function(singularity_create_clap_plugin target)
         COMMAND ${CMAKE_COMMAND} -E echo [CLAP] Validator started...
         COMMAND
             ${clap-validator_SOURCE_DIR}/clap-validator validate ${CLAP_PLUGIN}
+    )
+
+    set(TARGET_DESTINATION "$ENV{HOME}/.clap")
+    set(TARGET_SOURCE "$<TARGET_FILE_DIR:${target}_CLAP>")
+    set(PLUGIN_TARGET_DESTINATION ${TARGET_DESTINATION}/${target})
+
+    add_custom_command(
+        TARGET ${target}_CLAP POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${TARGET_DESTINATION}"
+        COMMAND ${CMAKE_COMMAND} -E echo Delete previous link...
+        COMMAND rm -rf "${PLUGIN_TARGET_DESTINATION}"
+        COMMAND ${CMAKE_COMMAND} -E echo Create new symlink...
+        COMMAND ln -sv "${TARGET_SOURCE}" "${PLUGIN_TARGET_DESTINATION}"
+        COMMAND ${CMAKE_COMMAND} -E echo Finished.
     )
 
 endfunction()
