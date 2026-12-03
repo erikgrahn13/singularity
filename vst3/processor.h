@@ -400,12 +400,21 @@ public:
             const auto id = inputParameter.getParamID();
             const auto definition = std::ranges::find(parameterDefinitions_, id, &Parameter::id);
             const auto parameterIndex = static_cast<std::size_t>(std::distance(parameterDefinitions_.begin(), definition));
-
             const auto* mapping = parameterMappings_.getParameter(id);
+            
+            auto& buffer = parameterBuffers_[parameterIndex];
 
-            for (int sample = 0; sample < data.numSamples; ++sample)
+            if (inputParameter.hasChanges())
             {
-                parameterBuffers_[parameterIndex][sample] = mapping->toPlain(inputParameter.advance(1));
+                for (int sample = 0; sample < data.numSamples; ++sample)
+                {
+                    buffer[sample] = mapping->toPlain(inputParameter.advance(1));
+                }
+            }
+            else
+            {
+                const double value = mapping->toPlain(inputParameter.getValue());
+                std::fill_n(buffer.begin(), data.numSamples, value);
             }
         }
 
