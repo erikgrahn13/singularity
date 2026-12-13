@@ -4,46 +4,9 @@
 
 #include "pluginterfaces/base/funknownimpl.h"
 
-
-#if defined(_WIN32)
-#include <windows.h>
-#else
-#include <dlfcn.h>
-#endif
-
 #if defined(__linux__)
 #include <xcb/xcb.h>
 #endif
-
-namespace {
-
-void retainModuleForQml()
-{
-    // Qt's process-wide QML registry can retain pointers into this module after
-    // its last editor is destroyed. Keep its code and resources mapped until
-    // process exit, including when the host releases its own module handle.
-    [[maybe_unused]] static void* const retainedModule = []
-    {
-        static const char moduleAnchor = 0;
-#if defined(_WIN32)
-        HMODULE module{};
-        GetModuleHandleExW(
-            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
-            reinterpret_cast<LPCWSTR>(&moduleAnchor), &module);
-#else
-        Dl_info moduleInfo{};
-        dladdr(&moduleAnchor, &moduleInfo);
-
-        void* module = dlopen(moduleInfo.dli_fname, RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD | RTLD_NODELETE);
-#endif
-
-        // Deliberately retain this loader reference for the process lifetime.
-        return module;
-    }();
-}
-
-} // namespace
-
 
 SingularityVST3Editor::SingularityVST3Editor(
     Steinberg::Vst::EditController* controller)
@@ -55,16 +18,16 @@ SingularityVST3Editor::SingularityVST3Editor(
           nullptr
 #endif
       )
-{
-    retainModuleForQml();
-}
+{}
 
 void SingularityVST3Editor::initialize()
 {
     initializeView();
 
-    const auto size = getView().initialSize();
-    setRect({0, 0, size.width(), size.height()});
+    // const auto size = getView().initialSize();
+    // setRect({0, 0, size.width(), size.height()});
+    setRect({0, 0, 500, 500});
+
 }
 
 
@@ -101,8 +64,10 @@ Steinberg::tresult PLUGIN_API SingularityVST3Editor::findParameter(Steinberg::in
 
 void SingularityVST3Editor::attachedToParent()
 {
-    getView().setParent(QWindow::fromWinId(reinterpret_cast<WId>(systemWindow)));
-    SingularityEditor::showWindow();
+    // getView().setParent(QWindow::fromWinId(reinterpret_cast<WId>(systemWindow)));
+    
+    attachView(systemWindow);
+    // SingularityEditor::showWindow();
     Steinberg::Vst::EditorView::attachedToParent();
 }
 
@@ -154,7 +119,7 @@ Steinberg::tresult PLUGIN_API SingularityVST3Editor::checkSizeConstraint(Steinbe
 
 Steinberg::tresult PLUGIN_API SingularityVST3Editor::onSize(Steinberg::ViewRect* newSize)
 {
-    getView().resize(newSize->right - newSize->left, newSize->bottom - newSize->top);
+    // getView().resize(newSize->right - newSize->left, newSize->bottom - newSize->top);
     return EditorView::onSize (newSize);
 }
 
@@ -177,24 +142,24 @@ void SingularityVST3Editor::dispatchAction(std::string_view name, const ActionVa
 Steinberg::tresult PLUGIN_API SingularityVST3Editor::setFrame(Steinberg::IPlugFrame* frame)
 {
     const auto result = Steinberg::Vst::EditorView::setFrame(frame);
-    if(auto runLoop = Steinberg::U::cast<Steinberg::Linux::IRunLoop>(plugFrame))
-    {
-        auto x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
-        auto x11FileDescriptor = xcb_get_file_descriptor(x11->connection());
-        runLoop->registerEventHandler(this, x11FileDescriptor);
-        runLoop->registerTimer(this, 4);
-    }
+    // if(auto runLoop = Steinberg::U::cast<Steinberg::Linux::IRunLoop>(plugFrame))
+    // {
+    //     auto x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+    //     auto x11FileDescriptor = xcb_get_file_descriptor(x11->connection());
+    //     runLoop->registerEventHandler(this, x11FileDescriptor);
+    //     runLoop->registerTimer(this, 4);
+    // }
     return result;
 }
 
 void PLUGIN_API SingularityVST3Editor::onFDIsSet(Steinberg::Linux::FileDescriptor fd)
 {
-    QCoreApplication::processEvents(QEventLoop::AllEvents);
+    // QCoreApplication::processEvents(QEventLoop::AllEvents);
 }
 
 void PLUGIN_API SingularityVST3Editor::onTimer()
 {
-    QCoreApplication::processEvents(QEventLoop::AllEvents);
+    // QCoreApplication::processEvents(QEventLoop::AllEvents);
 }
 
 #endif

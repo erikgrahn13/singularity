@@ -8,7 +8,7 @@
 #include "pluginterfaces/vst/ivstplugview.h"
 
 
-#include "SingularityEditor2.h"
+#include "SingularityEditor3.h"
 
 
 class SingularityVST3Editor : public Steinberg::Vst::EditorView, 

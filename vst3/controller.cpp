@@ -10,6 +10,7 @@
 #include "SingularityVST3ParameterFactory.h"
 
 #include <print>
+#include <ranges>
 #include PLUGIN_CLASS_HEADER
 
 

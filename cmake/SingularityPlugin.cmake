@@ -31,6 +31,68 @@ endif()
 
 function(_singularity_create_plugin target)
     set(oneValueArgs
+        VENDOR BUNDLE_ID URL EMAIL PLUGIN_CLASS PLUGIN_CLASS_HEADER PLUGIN_NAME ICON)
+    set(multiValueArgs SOURCES SHADERS FORMATS RESOURCES DATA_RESOURCES)
+
+    cmake_parse_arguments(PARAMS "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+    add_library(${target} STATIC
+        ${SINGULARITY_ROOT_DIR}/SingularityEditor3.h
+        ${SINGULARITY_ROOT_DIR}/SingularityEditor3.cpp
+        ${SINGULARITY_ROOT_DIR}/platform/IWebView.h
+    )
+
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_sources(${target} PRIVATE
+            ${SINGULARITY_ROOT_DIR}/platform/X11WebView.h
+            ${SINGULARITY_ROOT_DIR}/platform/X11WebView.cpp
+        )
+
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(WEBKITGTK REQUIRED IMPORTED_TARGET
+            gtk+-3.0
+            webkit2gtk-4.1
+        )
+
+        target_link_libraries(${target} PRIVATE
+            PkgConfig::WEBKITGTK
+        )
+    endif()
+
+    target_include_directories(${target} PUBLIC
+        "${SINGULARITY_ROOT_DIR}"
+    )
+
+    target_compile_definitions(${target} PUBLIC
+        PLUGIN_NAME="${pluginTitle}"
+        PLUGIN_CLASS_HEADER="${PARAMS_PLUGIN_CLASS_HEADER}"
+        PLUGIN_CLASS=${PARAMS_PLUGIN_CLASS}
+    )
+
+    target_compile_features(${target} PUBLIC cxx_std_23)
+
+    foreach(FORMAT IN LISTS PARAMS_FORMATS)
+        if(FORMAT STREQUAL "APP")
+            include("${SINGULARITY_ROOT_DIR}/standalone/SingularityApp.cmake")
+            singularity_create_app_plugin(${target})
+        elseif(FORMAT STREQUAL "VST3")
+            include("${SINGULARITY_ROOT_DIR}/vst3/SingularityVst3.cmake")
+            singularity_create_vst3_plugin(${target}
+                PLUGIN_TITLE "${pluginTitle}"
+            )
+        elseif(FORMAT STREQUAL "CLAP")
+            include("${SINGULARITY_ROOT_DIR}/clap/SingularityClap.cmake")
+            singularity_create_clap_plugin(${target})
+        endif()
+    endforeach()
+
+    
+endfunction()
+
+function(_singularity_create_plugin_qt target)
+    set(oneValueArgs
         VENDOR BUNDLE_ID URL EMAIL PLUGIN_CLASS PLUGIN_CLASS_HEADER PLUGIN_NAME ICON
         CAPI_SDK_DIR CAPI_MAX_BLOCK_SIZE CAPI_STACK_SIZE)
     set(multiValueArgs SOURCES QML_FILES SHADERS FORMATS RESOURCES DATA_RESOURCES CAPI_INCLUDE_DIRS)
