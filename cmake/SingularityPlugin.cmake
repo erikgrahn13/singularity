@@ -5,6 +5,12 @@ set(SINGULARITY_ROOT_DIR "${_singularity_root_dir}" CACHE INTERNAL "" FORCE)
 
 include(FetchContent)
 
+# Enable Apple languages outside plugin helper functions so their compiler rules
+# remain available to targets created by the SDKs and subsequent plugins.
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+endif()
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
         AND CMAKE_BUILD_TYPE STREQUAL "Release")
     FetchContent_Declare(
@@ -120,6 +126,9 @@ function(_singularity_create_plugin target)
         elseif(FORMAT STREQUAL "CLAP")
             include("${SINGULARITY_ROOT_DIR}/clap/SingularityClap.cmake")
             singularity_create_clap_plugin(${target})
+        elseif(FORMAT STREQUAL "AAX")
+            include("${SINGULARITY_ROOT_DIR}/aax/SingularityAAX.cmake")
+            singularity_create_aax_plugin(${target})
         endif()
     endforeach()
 endfunction()
