@@ -10,11 +10,11 @@
 #include "platform/IWebView.h"
 
 #include <memory>
+#include <optional>
 
 class SingularityEditor {
 public:
 
-    SingularityEditor();
     explicit SingularityEditor(const char* platform = nullptr);
     virtual double getParameter(unsigned int ) = 0;
     virtual void setParameter(unsigned int id, double value) = 0;

@@ -7,6 +7,8 @@ class IWebView {
     static std::unique_ptr<IWebView> createWebView(int height, int width);
     static std::unique_ptr<IWebView> createWebView(int height, int width, void* parentWindow);
 
+    virtual ~IWebView() = default;
+
     IWebView(int height, int width) : height_(height), width_(width)
     {}
 

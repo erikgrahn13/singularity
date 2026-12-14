@@ -59,6 +59,20 @@ function(_singularity_create_plugin target)
         target_link_libraries(${target} PRIVATE
             PkgConfig::WEBKITGTK
         )
+    elseif(APPLE)
+        target_sources(${target} PRIVATE
+           ${SINGULARITY_ROOT_DIR}/platform/MacWebView.h
+            ${SINGULARITY_ROOT_DIR}/platform/MacWebView.mm
+        )
+
+        target_compile_options(${target} PRIVATE
+            "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>"
+        )
+
+        target_link_libraries(${target} PRIVATE
+            "-framework AppKit"
+            "-framework WebKit"
+        )
     endif()
 
     target_include_directories(${target} PUBLIC
