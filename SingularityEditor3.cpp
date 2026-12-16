@@ -2,16 +2,12 @@
 
 SingularityEditor::SingularityEditor(const char* /*platform*/)
 {
-}
-
-void SingularityEditor::initializeView()
-{
-    // The native web view is created in attachView once the host supplies a parent.
+    webView_ = IWebView::createWebView(800, 800);
 }
 
 void SingularityEditor::attachView(void* parentWindow)
 {
-    webView_ = IWebView::createWebView(500, 500, parentWindow);
+    webView_->attachToParent(parentWindow);
 }
 
 void SingularityEditor::showWindow()

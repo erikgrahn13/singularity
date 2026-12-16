@@ -28,6 +28,13 @@ public:
     std::optional<unsigned int> hitTestHelper(int xPos, int yPos);
 
     protected:
+#if defined(__linux__)
+    int getViewFileDescriptor()
+    {
+        return webView_ ? webView_->getFileDescriptor() : -1;
+    }
+#endif
+
     virtual void requestResize(int width, int height) = 0;
     virtual void dispatchAction(std::string_view name, const ActionValue& value) = 0;
 

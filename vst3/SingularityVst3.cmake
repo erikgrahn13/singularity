@@ -164,8 +164,9 @@ function(singularity_create_vst3_plugin target)
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         find_package(PkgConfig REQUIRED)
-        pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb)
-        target_link_libraries(${target}_VST3 PRIVATE PkgConfig::XCB ${CMAKE_DL_LIBS})
+        # pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb)
+        pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+        target_link_libraries(${target}_VST3 PRIVATE PkgConfig::GTK3 ${CMAKE_DL_LIBS})
     endif()
 
     if(CMAKE_BUILD_TYPE STREQUAL "Release")

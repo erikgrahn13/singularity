@@ -9,6 +9,11 @@ class IWebView {
 
     virtual ~IWebView() = default;
 
+#if defined(__linux__)
+    virtual int getFileDescriptor() const = 0;
+    virtual void attachToParent(void* parentWindow) = 0;
+#endif
+
     IWebView(int height, int width) : height_(height), width_(width)
     {}
 

@@ -5,7 +5,7 @@
 #include "pluginterfaces/base/funknownimpl.h"
 
 #if defined(__linux__)
-#include <xcb/xcb.h>
+#include <glib.h>
 #endif
 
 SingularityVST3Editor::SingularityVST3Editor(
@@ -18,18 +18,9 @@ SingularityVST3Editor::SingularityVST3Editor(
           nullptr
 #endif
       )
-{}
-
-void SingularityVST3Editor::initialize()
 {
-    initializeView();
-
-    // const auto size = getView().initialSize();
-    // setRect({0, 0, size.width(), size.height()});
-    setRect({0, 0, 500, 500});
-
+    setRect({0, 0, 800, 800});
 }
-
 
 double SingularityVST3Editor::getParameter(unsigned int id)
 {
@@ -48,7 +39,6 @@ void SingularityVST3Editor::setParameter(unsigned int id, double value)
 
 bool SingularityVST3Editor::popUiAudioBlock(UiAudioBlock &block)
 {
-    
     return static_cast<VST3Controller*>(getController())->popUiAudioBlock(block);
 }
 
@@ -64,10 +54,7 @@ Steinberg::tresult PLUGIN_API SingularityVST3Editor::findParameter(Steinberg::in
 
 void SingularityVST3Editor::attachedToParent()
 {
-    // getView().setParent(QWindow::fromWinId(reinterpret_cast<WId>(systemWindow)));
-    
     attachView(systemWindow);
-    // SingularityEditor::showWindow();
     Steinberg::Vst::EditorView::attachedToParent();
 }
 
@@ -131,8 +118,6 @@ void SingularityVST3Editor::requestResize(int width, int height)
 
 void SingularityVST3Editor::dispatchAction(std::string_view name, const ActionValue& value)
 {
-    int hej;
-    hej = 3;
     auto* vst3Controller = static_cast<VST3Controller*>(getController());
     vst3Controller->sendAction(name, value);
 }
@@ -142,24 +127,27 @@ void SingularityVST3Editor::dispatchAction(std::string_view name, const ActionVa
 Steinberg::tresult PLUGIN_API SingularityVST3Editor::setFrame(Steinberg::IPlugFrame* frame)
 {
     const auto result = Steinberg::Vst::EditorView::setFrame(frame);
-    // if(auto runLoop = Steinberg::U::cast<Steinberg::Linux::IRunLoop>(plugFrame))
-    // {
-    //     auto x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
-    //     auto x11FileDescriptor = xcb_get_file_descriptor(x11->connection());
-    //     runLoop->registerEventHandler(this, x11FileDescriptor);
-    //     runLoop->registerTimer(this, 4);
-    // }
+    if (auto runLoop = Steinberg::U::cast<Steinberg::Linux::IRunLoop>(plugFrame))
+    {
+        const int fd = getViewFileDescriptor();
+        runLoop->registerEventHandler(this, fd);
+        runLoop->registerTimer(this, 4);
+    }
+
     return result;
 }
 
-void PLUGIN_API SingularityVST3Editor::onFDIsSet(Steinberg::Linux::FileDescriptor fd)
+void PLUGIN_API SingularityVST3Editor::onFDIsSet(Steinberg::Linux::FileDescriptor)
 {
-    // QCoreApplication::processEvents(QEventLoop::AllEvents);
+    onTimer();
 }
 
 void PLUGIN_API SingularityVST3Editor::onTimer()
 {
-    // QCoreApplication::processEvents(QEventLoop::AllEvents);
+    // Process pending GTK/WebKit events without blocking the host's GUI thread.
+    for (int i = 0; i < 32 && g_main_context_iteration(nullptr, FALSE); ++i)
+    {
+    }
 }
 
 #endif

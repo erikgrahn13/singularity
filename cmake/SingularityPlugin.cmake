@@ -58,6 +58,7 @@ function(_singularity_create_plugin target)
 
         target_link_libraries(${target} PRIVATE
             PkgConfig::WEBKITGTK
+            ${CMAKE_DL_LIBS}
         )
     elseif(APPLE)
         target_sources(${target} PRIVATE
