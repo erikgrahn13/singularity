@@ -57,7 +57,7 @@ function(singularity_create_plugin target)
     )
 
     target_compile_definitions(${target} PUBLIC
-        PLUGIN_NAME="${pluginTitle}"
+        PLUGIN_NAME="${PARAMS_PLUGIN_NAME}"
         PLUGIN_CLASS_HEADER="${PARAMS_PLUGIN_CLASS_HEADER}"
         PLUGIN_CLASS=${PARAMS_PLUGIN_CLASS}
     )
@@ -71,7 +71,7 @@ function(singularity_create_plugin target)
         elseif(FORMAT STREQUAL "VST3")
             include("${SINGULARITY_ROOT_DIR}/vst3/SingularityVst3.cmake")
             singularity_create_vst3_plugin(${target}
-                PLUGIN_TITLE "${pluginTitle}"
+                PLUGIN_TITLE "${PARAMS_PLUGIN_NAME}"
             )
         elseif(FORMAT STREQUAL "CLAP")
             include("${SINGULARITY_ROOT_DIR}/clap/SingularityClap.cmake")

@@ -1,8 +1,5 @@
 #include "MacWebView.h"
 
-#import <AppKit/AppKit.h>
-#import <WebKit/WebKit.h>
-
 @interface SingularityScriptMessageHandler : NSObject <WKScriptMessageHandlerWithReply>
 @end
 
@@ -19,30 +16,26 @@
 
 @end
 
-struct MacWebView::Impl
-{
-    WKWebView* webView{nil};
-};
-
 std::unique_ptr<IWebView> IWebView::createWebView(int height, int width)
 {
     return std::make_unique<MacWebView>(height, width);
 }
 
-std::unique_ptr<IWebView> IWebView::createWebView(int height, int width, void* parentWindow)
-{
-    return std::make_unique<MacWebView>(height, width, parentWindow);
-}
-
 MacWebView::MacWebView(int height, int width)
-    : MacWebView(height, width, nullptr)
+    : IWebView(height, width)
 {
 }
 
-MacWebView::MacWebView(int height, int width, void* parentWindow)
-    : IWebView(height, width), impl_(std::make_unique<Impl>())
+MacWebView::~MacWebView()
 {
-    // On macOS, parentWindow must point to an NSView.
+    [webView.configuration.userContentController
+        removeScriptMessageHandlerForName:@"singularity"];
+    [webView removeFromSuperview];
+}
+
+void MacWebView::attach(void* parentWindow)
+{
+        // On macOS, parentWindow must point to an NSView.
     NSView* parentView = (__bridge NSView*)parentWindow;
 
     WKWebViewConfiguration* configuration =
@@ -60,9 +53,9 @@ MacWebView::MacWebView(int height, int width, void* parentWindow)
                                 name:@"singularity"];
 
     WKWebView* webView = [[WKWebView alloc]
-        initWithFrame:NSMakeRect(0, 0, width, height)
+        initWithFrame:NSMakeRect(0, 0, width_, height_)
         configuration:configuration];
-    impl_->webView = webView;
+    webView = webView;
 
     // Follow changes to the parent view's size.
     webView.autoresizingMask =
@@ -70,14 +63,15 @@ MacWebView::MacWebView(int height, int width, void* parentWindow)
 
     [parentView addSubview:webView];
 
-    NSURL* url = [NSURL URLWithString:@"http://localhost:5173"];
+    NSString* uri = [NSString stringWithUTF8String:uri_.c_str()];
+    NSURL* url = [NSURL URLWithString:uri];
     NSURLRequest* request = [NSURLRequest requestWithURL:url];
     [webView loadRequest:request];
 }
 
-MacWebView::~MacWebView()
+void MacWebView::loadUri(std::string_view uri)
 {
-    [impl_->webView.configuration.userContentController
-        removeScriptMessageHandlerForName:@"singularity"];
-    [impl_->webView removeFromSuperview];
+    uri_ = uri;
 }
+
+

@@ -2,13 +2,18 @@
 
 #include "IWebView.h"
 
+#import <AppKit/AppKit.h>
+#import <WebKit/WebKit.h>
+
 class MacWebView : public IWebView {
 public:
     MacWebView(int height, int width);
-    MacWebView(int height, int width, void* parentWindow);
     ~MacWebView() override;
 
+    void attach(void* parentWindow) override;
+    void loadUri(std::string_view uri) override;
+
+
 private:
-    struct Impl;
-    std::unique_ptr<Impl> impl_;
+    WKWebView* webView{nil};
 };

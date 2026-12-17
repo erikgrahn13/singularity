@@ -38,6 +38,13 @@ public:
         };
     }
 
+    static auto getEditorUri()
+    {
+        return "http://localhost:5173/";
+        // return "https://www.systembolaget.se/produkt/ol/granges-147532/";
+    }
+
+
     explicit ExampleInstrument(PluginContext& context) : context_(context) {}
 
     // static auto getVst3ProgramUnits()

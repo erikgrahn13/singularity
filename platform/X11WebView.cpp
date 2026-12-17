@@ -7,11 +7,6 @@ std::unique_ptr<IWebView> IWebView::createWebView(int height, int width)
     return std::make_unique<X11WebView>(height, width);
 }
 
-std::unique_ptr<IWebView> IWebView::createWebView(int height, int width, void* parentWindow)
-{
-    return std::make_unique<X11WebView>(height, width, parentWindow);
-}
-
 X11WebView::X11WebView(int height, int width) : IWebView(height, width)
 {
     // Use shared-memory buffers to avoid the GBM allocation failure.
@@ -50,11 +45,6 @@ X11WebView::X11WebView(int height, int width) : IWebView(height, width)
         std::cerr << "Failed to open WebView display" << std::endl;
         return;
     }
-}
-
-X11WebView::X11WebView(int height, int width, void* parentWindow)
-    : X11WebView(height, width)
-{
 }
 
 X11WebView::~X11WebView()
@@ -101,7 +91,7 @@ void X11WebView::attach(void* parentWindow)
     auto* manager = webkit_web_view_get_user_content_manager(webView_);
     g_signal_connect(
         manager,
-        "script-message-received::parameter",
+        "script-message-received::singularity",
         G_CALLBACK(+[](WebKitUserContentManager*,
                     WebKitJavascriptResult* result,
                     gpointer userData)

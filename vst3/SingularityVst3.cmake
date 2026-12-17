@@ -66,20 +66,6 @@ function(singularity_create_vst3_plugin target)
     set(public_sdk_SOURCE_DIR ${SINGULARITY_VST3_PUBLIC_SDK_DIR})
     set(SMTG_CUSTOM_BINARY_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/out)
 
-    # if(WIN32)
-    #     set(SMTG_CREATE_PLUGIN_LINK OFF)
-    # endif()
-
-    # # On Windows, defer moduleinfotool until after the Qt runtime has been
-    # # copied next to the module.
-    # set(_create_module_info "${SMTG_CREATE_MODULE_INFO}")
-    # if(WIN32)
-    #     set(SMTG_CREATE_MODULE_INFO OFF)
-    # endif()
-
-    # # Validation is performed by pluginval in CI.
-    # set(SMTG_RUN_VST_VALIDATOR ON)
-
     # The SDK uses CMAKE_CONFIGURATION_TYPES to assign the Windows bundle's
     # per-configuration output directory, even with single-config generators.
     # Its own value is directory-scoped and is not visible to later plug-ins.
@@ -90,27 +76,13 @@ function(singularity_create_vst3_plugin target)
     smtg_add_vst3plugin(${target}_VST3
         PACKAGE_NAME "${VST3_PLUGIN_TITLE}"
         ${SINGULARITY_ROOT_DIR}/vst3/vst3version.h
-        # ${SINGULARITY_ROOT_DIR}/vst3/Vst3ComponentState.h
-        # ${SINGULARITY_ROOT_DIR}/vst3/Vst3ParameterSupport.h
-        # ${SINGULARITY_ROOT_DIR}/vst3/Vst3ProgramData.h
-        # ${SINGULARITY_ROOT_DIR}/vst3/Vst3ProgramLayout.h
-        # ${SINGULARITY_ROOT_DIR}/vst3/Vst3ProgramModel.h
         ${SINGULARITY_ROOT_DIR}/vst3/processor.h
         ${SINGULARITY_ROOT_DIR}/vst3/controller.h
         ${SINGULARITY_ROOT_DIR}/vst3/controller.cpp
         ${SINGULARITY_ROOT_DIR}/vst3/vst3entry.cpp
         ${SINGULARITY_ROOT_DIR}/vst3/SingularityVST3Editor.h
         ${SINGULARITY_ROOT_DIR}/vst3/SingularityVST3Editor.cpp
-        # ${SINGULARITY_ROOT_DIR}/vst3/SingularityView.h
-        # ${SINGULARITY_ROOT_DIR}/vst3/SingularityView.cpp
     )
-
-    # if(WIN32)
-    #     set(SMTG_CREATE_MODULE_INFO "${_create_module_info}")
-    #     # A VST3 bundle's module filename must match its package name. Qt's
-    #     # Windows project setup supplies a "d" debug postfix by default.
-    #     set_target_properties(${target}_VST3 PROPERTIES DEBUG_POSTFIX "")
-    # endif()
 
     set_property(TARGET ${target}_VST3 PROPERTY SINGULARITY_VST3_PLUGIN TRUE)
     set_property(TARGET ${target}_VST3 PROPERTY SINGULARITY_VST3_PROCESSOR_UID
@@ -157,83 +129,17 @@ function(singularity_create_vst3_plugin target)
         URL="${VST3_URL}"
         EMAIL="${VST3_EMAIL}"
         PLUGIN_NAME="${VST3_PLUGIN_TITLE}"
-        # $<$<CONFIG:Debug>:QT_QML_DEBUG>
     )
 
     target_link_libraries(${target}_VST3 PRIVATE sdk ${target})
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         find_package(PkgConfig REQUIRED)
-        # pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb)
         pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
         target_link_libraries(${target}_VST3 PRIVATE PkgConfig::GTK3 ${CMAKE_DL_LIBS})
     endif()
 
     if(CMAKE_BUILD_TYPE STREQUAL "Release")
-
-        # set(qmlImportsFile "${CMAKE_CURRENT_BINARY_DIR}/.qt/qml_imports/${target}_VST3.cmake")
-        # set(deployArguments
-        #     "-DDEPLOY_PLATFORM=${CMAKE_SYSTEM_NAME}"
-        #     "-DVST3_MODULE=$<TARGET_FILE:${target}_VST3>"
-        #     "-DQML_IMPORTS_FILE=${qmlImportsFile}"
-        # )
-    
-        # if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        #     find_program(PATCHELF_EXECUTABLE patchelf REQUIRED)
-
-        #     set_target_properties(${target}_VST3 PROPERTIES
-        #         BUILD_WITH_INSTALL_RPATH TRUE
-        #         INSTALL_RPATH "$ORIGIN/qt"
-        #     )
-        #     list(APPEND deployArguments
-        #         "-DQT_DIR=$<TARGET_FILE_DIR:${target}_VST3>/qt"
-        #         "-DQT_LIBRARY_DIR=$<TARGET_FILE_DIR:Qt6::Core>"
-        #         "-DQT_PLUGIN=$<TARGET_FILE:Qt6::QXcbIntegrationPlugin>"
-        #         "-DPATCHELF=${PATCHELF_EXECUTABLE}"
-        #     )
-        # elseif(APPLE)
-        #     find_program(INSTALL_NAME_TOOL_EXECUTABLE install_name_tool REQUIRED)
-        #     find_program(CODESIGN_EXECUTABLE codesign REQUIRED
-        #     )
-        #     list(APPEND deployArguments
-        #         "-DVST3_BUNDLE=$<TARGET_BUNDLE_DIR:${target}_VST3>"
-        #         "-DQT_LIBRARY_DIR=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBS}"
-        #         "-DQT_PLUGIN=$<TARGET_FILE:Qt6::QCocoaIntegrationPlugin>"
-        #         "-DINSTALL_NAME_TOOL=${INSTALL_NAME_TOOL_EXECUTABLE}"
-        #         "-DCODESIGN=${CODESIGN_EXECUTABLE}"
-        #     )
-        # elseif(WIN32)
-        #     list(APPEND deployArguments
-        #         "-DQT_DIR=$<TARGET_FILE_DIR:${target}_VST3>"
-        #         "-DQT_LIBRARY_DIR=$<TARGET_FILE_DIR:Qt6::Core>"
-        #         "-DQT_PLUGIN=$<TARGET_FILE:Qt6::QWindowsIntegrationPlugin>"
-        #     )
-        # else()
-        #     message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")
-        # endif()
-
-        # add_custom_command(
-        #     TARGET ${target}_VST3 POST_BUILD
-
-        #     COMMAND "${CMAKE_COMMAND}" -E make_directory
-        #         "${CMAKE_CURRENT_BINARY_DIR}/.qt/qml_imports"
-
-        #     COMMAND "$<TARGET_FILE:Qt6::qmlimportscanner>"
-        #         -rootPath "${CMAKE_CURRENT_SOURCE_DIR}"
-        #         -importPath "${CMAKE_CURRENT_BINARY_DIR}"
-        #         -importPath "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}"
-        #         -cmake-output
-        #         -output-file "${qmlImportsFile}"
-
-        #     COMMAND "${CMAKE_COMMAND}"
-        #         ${deployArguments}
-        #         -P "${SINGULARITY_ROOT_DIR}/install/DeployVst3.cmake"
-            
-        #     BYPRODUCTS
-        #         "${qmlImportsFile}"
-        #     VERBATIM
-        # )
-
         if(WIN32 AND _create_module_info)
             smtg_target_create_module_info_file(${target}_VST3)
         endif()

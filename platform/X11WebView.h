@@ -8,7 +8,6 @@
 class X11WebView : public IWebView {
 public:
     X11WebView(int height, int width);
-    X11WebView(int height, int width, void* parentWindow);
     ~X11WebView() override;
 
     void loadUri(std::string_view url) override;
