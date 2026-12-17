@@ -70,6 +70,12 @@ public:
         };
     }
 
+    static auto getEditorUri()
+    {
+        return "http://localhost:5173/";
+        // return "https://www.systembolaget.se/produkt/ol/granges-147532/";
+    }
+
     explicit ExampleEffect(PluginContext& context) : context_(context) {}
 
     void prepare(double sampleRate, int maxBlockSize) {
@@ -101,7 +107,7 @@ public:
             }
         }
 
-        parameterValues.set (14, peak);
+        // parameterValues.set (14, peak);
 
         context_.sendToUI(outputs.first(1), numSamples);
         // sendToUI(0, outputs, numSamples);

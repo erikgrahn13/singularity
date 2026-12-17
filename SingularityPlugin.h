@@ -51,6 +51,7 @@ concept SingularityFxPlugin =
         plugin.handleAction(name, value);
         { P::getParameters() };
         { P::getAudioConfiguration() };
+        { P::getEditorUri() };
         requires !P::isInstrument;
     };
 

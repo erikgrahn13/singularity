@@ -9,9 +9,13 @@ function App() {
   const [count, setCount] = useState(0)
 
   // const gain = useParameter('Volume');
-  const gain = await getParameter('Volume');
+  // const gain = await getParameter('Volume');
+  window.webkit.messageHandlers.parameter.postMessage({
+    id: 13,
+    value: 0.75
+  });
 
-  console.log("erik: ", gain);
+  // console.log("erik: ", gain);
   return (
     <>
       <section id="center">

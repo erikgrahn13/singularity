@@ -7,7 +7,7 @@ SingularityEditor::SingularityEditor(const char* /*platform*/)
 
 void SingularityEditor::attachView(void* parentWindow)
 {
-    webView_->attachToParent(parentWindow);
+    webView_->attach(parentWindow);
 }
 
 void SingularityEditor::showWindow()
@@ -29,4 +29,9 @@ std::optional<unsigned int> SingularityEditor::hitTestHelper(int /*xPos*/, int /
 {
     // The web view does not yet expose parameter hit testing.
     return std::nullopt;
+}
+
+void SingularityEditor::loadUri(std::string_view uri)
+{
+    webView_->loadUri(uri);
 }

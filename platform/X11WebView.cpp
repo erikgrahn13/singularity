@@ -55,7 +55,6 @@ X11WebView::X11WebView(int height, int width) : IWebView(height, width)
 X11WebView::X11WebView(int height, int width, void* parentWindow)
     : X11WebView(height, width)
 {
-    // attachToParent(parentWindow);
 }
 
 X11WebView::~X11WebView()
@@ -64,7 +63,12 @@ X11WebView::~X11WebView()
         gtk_widget_destroy(plug_);
 }
 
-void X11WebView::attachToParent(void* parentWindow)
+void X11WebView::loadUri(std::string_view url)
+{
+    uri_ = url;
+}
+
+void X11WebView::attach(void* parentWindow)
 {
     if (!display_ || !parentWindow)
         return;
@@ -94,13 +98,33 @@ void X11WebView::attachToParent(void* parentWindow)
 
     webView_ = WEBKIT_WEB_VIEW(webkit_web_view_new());
 
+    auto* manager = webkit_web_view_get_user_content_manager(webView_);
+    g_signal_connect(
+        manager,
+        "script-message-received::parameter",
+        G_CALLBACK(+[](WebKitUserContentManager*,
+                    WebKitJavascriptResult* result,
+                    gpointer userData)
+        {
+            auto* self = static_cast<X11WebView*>(userData);
+            JSCValue* message =
+                webkit_javascript_result_get_js_value(result);
+
+            // Parse and validate the parameter ID/value here,
+            // then forward them to the editor through a callback.
+            std::cerr << "hej erik" << std::endl;
+        }),
+        this);
+    webkit_user_content_manager_register_script_message_handler(manager, "parameter");
+
     auto* settings = webkit_web_view_get_settings(webView_);
     webkit_settings_set_enable_write_console_messages_to_stdout(settings, TRUE);
     webkit_settings_set_enable_developer_extras(settings, TRUE);
 
     gtk_container_add(GTK_CONTAINER(plug_), GTK_WIDGET(webView_));
 
-    webkit_web_view_load_uri(webView_, "http://localhost:5173/");
+    webkit_web_view_load_uri(webView_, uri_.c_str());
+
     gtk_widget_grab_focus(GTK_WIDGET(webView_));
     gtk_widget_show_all(plug_);
 }

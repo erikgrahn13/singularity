@@ -21,6 +21,7 @@ public:
     virtual bool popUiAudioBlock(UiAudioBlock& block) = 0;
 
     void initializeView();
+    void loadUri(std::string_view uri);
     void attachView(void* parentWindow);
     void showWindow();
     void setData(std::string_view name, const ActionValue& value);
