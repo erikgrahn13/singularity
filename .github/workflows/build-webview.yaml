@@ -1,0 +1,150 @@
+name: Build webview
+
+on:
+  push:
+    branches: [webview]
+  pull_request:
+    branches: [webview]
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libjack-jackd2-dev libasound2-dev
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSINGULARITY_BUILD_EXAMPLES=ON
+
+      - name: Build
+        run: cmake --build build --config Release --target ExampleEffect_VST3 ExampleInstrument_VST3
+
+      # - name: Install
+      #   run:  |
+      #     cmake --install build --config Release --component ExampleEffectStandalone --prefix "$PWD/build/examples/ExampleEffect/out/APP"
+      #     cmake --install build --config Release --component ExampleInstrumentStandalone --prefix "$PWD/build/examples/ExampleInstrument/out/APP"
+
+      - name: Archive Unix artifacts
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          tar -C build/examples \
+            -czf plugin-artifacts.tar.gz \
+            ExampleEffect/out \
+            ExampleInstrument/out
+
+      - name: Upload Unix plugin artifacts
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-artifacts-${{ matrix.os }}
+          path: plugin-artifacts.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload Windows plugin artifacts
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-artifacts-${{ matrix.os }}
+          path: |
+            build/examples/ExampleEffect/out/**
+            build/examples/ExampleInstrument/out/**
+          if-no-files-found: error
+
+  test:
+    name: Test
+    needs: build
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      checks: write
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+
+    steps:
+      - name: Install Linux runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libopengl0
+      - name: Download plugin artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: plugin-artifacts-${{ matrix.os }}
+          path: ./plugin-artifacts
+
+      - name: Extract Unix plugin artifacts
+        if: runner.os != 'Windows'
+        shell: bash
+        run: tar -xzf plugin-artifacts/plugin-artifacts.tar.gz -C plugin-artifacts
+
+      - name: Download Pluginval
+        shell: bash
+        run: |
+          mkdir -p pluginval
+          case "${{ runner.os }}" in
+            Linux)
+              asset="pluginval_Linux.zip"
+              pluginval_binary="pluginval"
+              plugin_path="plugin-artifacts/ExampleEffect/out/VST3/Release/Example Effect.vst3"
+              ;;
+            macOS)
+              asset="pluginval_macOS.zip"
+              pluginval_binary="pluginval.app/Contents/MacOS/pluginval"
+              plugin_path="plugin-artifacts/ExampleEffect/out/VST3/Release/Example Effect.vst3"
+              ;;
+            Windows)
+              asset="pluginval_Windows.zip"
+              pluginval_binary="pluginval.exe"
+              plugin_path="plugin-artifacts/ExampleEffect/out/VST3/Example Effect.vst3"
+              ;;
+          esac
+
+          curl -fsSL "https://github.com/Tracktion/pluginval/releases/download/v2.0.0-beta3/${asset}" -o pluginval.zip
+          unzip -q pluginval.zip -d pluginval
+
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            plugin_dll_dir="$(cd "${plugin_path}/Contents/x86_64-win" && pwd)"
+            export PATH="${plugin_dll_dir}:$PATH"
+          fi
+
+          "./pluginval/${pluginval_binary}" validate --strictness-level 10 --rtcheck enabled --skip-gui-tests --junit-xml reports/ExampleEffect.xml "${plugin_path}"
+
+      - name: Upload pluginval report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pluginval-report-${{ matrix.os }}
+          path: reports/
+
+      - name: Display pluginval results
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: reports/*.xml
+          check_name: Pluginval (${{ matrix.os }})
+          job_summary: true
+          detailed_summary: true
+          include_passed: true
+          check_annotations: false
+          fail_on_failure: true
+          require_tests: true
