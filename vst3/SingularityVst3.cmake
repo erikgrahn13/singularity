@@ -88,39 +88,61 @@ function(singularity_create_vst3_plugin target)
     set_property(TARGET ${target}_VST3 PROPERTY SINGULARITY_VST3_PROCESSOR_UID
         "${PROC_UID_0}${PROC_UID_1}${PROC_UID_2}${PROC_UID_3}")
 
-    if(VST3_RESOURCES)
-        set(_image_files)
-        set(_font_files)
-        set(_other_files)
-        foreach(_resource IN LISTS VST3_RESOURCES)
-            get_filename_component(_file_type "${_resource}" LAST_EXT)
-            if(_file_type MATCHES "^(.png|.jpg|.jpeg|.gif|.bmp|.webp|.tga|.tif|.tiff|.svg)$")
-                list(APPEND _image_files "${_resource}")
-            elseif(_file_type MATCHES "^(.ttf|.otf)$")
-                list(APPEND _font_files "${_resource}")
-            else()
-                list(APPEND _other_files "${_resource}")
-            endif()
+    if(PARAMS_RESOURCES)
+        # set(_image_files)
+        # set(_font_files)
+        # set(_other_files)
+        # foreach(_resource IN LISTS VST3_RESOURCES)
+        #     get_filename_component(_file_type "${_resource}" LAST_EXT)
+        #     if(_file_type MATCHES "^(.png|.jpg|.jpeg|.gif|.bmp|.webp|.tga|.tif|.tiff|.svg)$")
+        #         list(APPEND _image_files "${_resource}")
+        #     elseif(_file_type MATCHES "^(.ttf|.otf)$")
+        #         list(APPEND _font_files "${_resource}")
+        #     else()
+        #         list(APPEND _other_files "${_resource}")
+        #     endif()
+        # endforeach()
+
+        # if(_image_files)
+        #     smtg_target_add_plugin_resources(${target}_VST3
+        #         OUTPUT_SUBDIRECTORY "Images"
+        #         RESOURCES ${_image_files})
+        # endif()
+        # if(_font_files)
+        #     smtg_target_add_plugin_resources(${target}_VST3
+        #         OUTPUT_SUBDIRECTORY "Fonts"
+        #         RESOURCES ${_font_files})
+        # endif()
+        # if(_other_files)
+        #     smtg_target_add_plugin_resources(${target}_VST3 RESOURCES ${_other_files})
+        # endif()
+        foreach(RESOURCE IN LISTS PARAMS_RESOURCES)
+            get_filename_component(RESOURCE_PATH "${RESOURCE}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+            get_filename_component(RESOURCE_NAME "${RESOURCE_PATH}" NAME)
+
+
+            file(GLOB_RECURSE RESOURCE_FILES
+                CONFIGURE_DEPENDS
+                LIST_DIRECTORIES false
+                RELATIVE "${RESOURCE_PATH}"
+                "${RESOURCE_PATH}/*"
+            )
+
+            foreach(FILE IN LISTS RESOURCE_FILES)
+                get_filename_component(SUBDIRECTORY "${FILE}" DIRECTORY)
+                smtg_target_add_plugin_resources(${target}_VST3 RESOURCES "${RESOURCE_PATH}/${FILE}" OUTPUT_SUBDIRECTORY "${SUBDIRECTORY}")
+            endforeach()
+            
+
+
         endforeach()
-
-        if(_image_files)
-            smtg_target_add_plugin_resources(${target}_VST3
-                OUTPUT_SUBDIRECTORY "Images"
-                RESOURCES ${_image_files})
-        endif()
-        if(_font_files)
-            smtg_target_add_plugin_resources(${target}_VST3
-                OUTPUT_SUBDIRECTORY "Fonts"
-                RESOURCES ${_font_files})
-        endif()
-        if(_other_files)
-            smtg_target_add_plugin_resources(${target}_VST3 RESOURCES ${_other_files})
-        endif()
+        
+        # smtg_target_add_plugin_resources(${target}_VST3 RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/dist)
     endif()
 
-    if(CMAKE_BUILD_TYPE STREQUAL "Release")
-        smtg_target_add_plugin_resources(${target}_VST3 RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/dist)
-    endif()
+    # if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    #     smtg_target_add_plugin_resources(${target}_VST3 RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/dist)
+    # endif()
 
     if(VST3_DATA_RESOURCES)
         target_compile_definitions(${target}_VST3 PRIVATE
