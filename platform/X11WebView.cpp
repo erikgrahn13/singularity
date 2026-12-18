@@ -1,6 +1,7 @@
 #include "X11WebView.h"
 #include <dlfcn.h>
 #include <iostream>
+#include <filesystem>
 
 std::unique_ptr<IWebView> IWebView::createWebView(int height, int width)
 {
@@ -113,7 +114,20 @@ void X11WebView::attach(void* parentWindow)
 
     gtk_container_add(GTK_CONTAINER(plug_), GTK_WIDGET(webView_));
 
-    webkit_web_view_load_uri(webView_, uri_.c_str());
+    if (uri_.starts_with("http://") || uri_.starts_with("https://"))
+    {
+        webkit_web_view_load_uri(webView_, uri_.c_str());
+    }
+    else
+    {
+        webkit_settings_set_allow_file_access_from_file_urls(settings, TRUE);
+        GError* error = nullptr;
+        gchar* uri = g_filename_to_uri(uri_.c_str(), nullptr, &error);
+
+        webkit_web_view_load_uri(webView_, uri);
+        g_free(uri);
+    }
+
 
     gtk_widget_grab_focus(GTK_WIDGET(webView_));
     gtk_widget_show_all(plug_);
@@ -122,4 +136,16 @@ void X11WebView::attach(void* parentWindow)
 int X11WebView::getFileDescriptor() const
 {
     return display_ ? ConnectionNumber(gdk_x11_display_get_xdisplay(display_)) : -1;
+}
+
+std::string X11WebView::content_root() const
+{
+    static int anchor;
+    Dl_info info;
+    dladdr(&anchor, &info);
+
+    std::filesystem::path dllPath(info.dli_fname);
+    std::filesystem::path resourcePath = dllPath.parent_path().parent_path() / "Resources";
+
+    return resourcePath.string();
 }

@@ -11,6 +11,7 @@ public:
     ~X11WebView() override;
 
     void navigate(std::string_view url) override;
+    std::string content_root() const override;
 
     int getFileDescriptor() const override;
     void attach(void* parentWindow) override;

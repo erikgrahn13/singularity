@@ -16,6 +16,7 @@ singularity_create_plugin(
         example.mjs
         Waveform.qml
     RESOURCES
+        ui/dist
         resources/logo_transparent.png
     SHADERS
         fairy_smoke.frag

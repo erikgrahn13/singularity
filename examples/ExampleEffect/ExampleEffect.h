@@ -75,7 +75,7 @@ public:
         #ifndef NDEBUG
             return "http://localhost:5173/";
         #else
-            return "dist/index.html";
+            return "/index.html";
         #endif
         // return "https://www.systembolaget.se/produkt/ol/granges-147532/";
     }
