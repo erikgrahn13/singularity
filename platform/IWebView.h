@@ -8,7 +8,8 @@ class IWebView {
     public:
     static std::unique_ptr<IWebView> createWebView(int height, int width);
 
-    virtual void loadUri(std::string_view url) = 0;
+    virtual void navigate(std::string_view url) = 0;
+    virtual std::string content_root() const = 0;
     virtual void attach(void* parentWindow) = 0;
 
     virtual ~IWebView() = default;

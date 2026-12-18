@@ -11,7 +11,8 @@ public:
     ~MacWebView() override;
 
     void attach(void* parentWindow) override;
-    void loadUri(std::string_view uri) override;
+    std::string content_root() const override;
+    void navigate(std::string_view uri) override;
 
 
 private:

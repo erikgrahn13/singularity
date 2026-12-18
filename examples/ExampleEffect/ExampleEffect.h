@@ -70,9 +70,13 @@ public:
         };
     }
 
-    static auto getEditorUri()
+    static std::string getEditorUri()
     {
-        return "http://localhost:5173/";
+        #ifndef NDEBUG
+            return "http://localhost:5173/";
+        #else
+            return "dist/index.html";
+        #endif
         // return "https://www.systembolaget.se/produkt/ol/granges-147532/";
     }
 

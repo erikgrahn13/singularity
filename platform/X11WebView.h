@@ -10,7 +10,7 @@ public:
     X11WebView(int height, int width);
     ~X11WebView() override;
 
-    void loadUri(std::string_view url) override;
+    void navigate(std::string_view url) override;
 
     int getFileDescriptor() const override;
     void attach(void* parentWindow) override;

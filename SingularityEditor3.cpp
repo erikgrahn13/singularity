@@ -31,7 +31,15 @@ std::optional<unsigned int> SingularityEditor::hitTestHelper(int /*xPos*/, int /
     return std::nullopt;
 }
 
-void SingularityEditor::loadUri(std::string_view uri)
+void SingularityEditor::navigate(std::string_view uri)
 {
-    webView_->loadUri(uri);
+    if (uri.starts_with("http://") || uri.starts_with("https://"))
+    {
+        webView_->navigate(uri);
+    }
+    else
+    {
+        webView_->navigate(
+            webView_->content_root() + "/" + std::string(uri));
+    }
 }

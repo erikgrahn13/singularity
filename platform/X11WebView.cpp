@@ -53,7 +53,7 @@ X11WebView::~X11WebView()
         gtk_widget_destroy(plug_);
 }
 
-void X11WebView::loadUri(std::string_view url)
+void X11WebView::navigate(std::string_view url)
 {
     uri_ = url;
 }

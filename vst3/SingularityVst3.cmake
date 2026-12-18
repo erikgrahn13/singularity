@@ -118,6 +118,10 @@ function(singularity_create_vst3_plugin target)
         endif()
     endif()
 
+    if(CMAKE_BUILD_TYPE STREQUAL "Release")
+        smtg_target_add_plugin_resources(${target}_VST3 RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/dist)
+    endif()
+
     if(VST3_DATA_RESOURCES)
         target_compile_definitions(${target}_VST3 PRIVATE
             SINGULARITY_HAS_EMBEDDED_DATA_RESOURCES=1)

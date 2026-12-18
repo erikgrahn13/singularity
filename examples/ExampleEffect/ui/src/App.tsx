@@ -3,17 +3,17 @@ import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
-import {getParameter} from  '../../../../singularity.ts'  
+// import {getParameter} from  '../../../../singularity.ts'  
 
 function App() {
   const [count, setCount] = useState(0)
 
   // const gain = useParameter('Volume');
   // const gain = await getParameter('Volume');
-  window.webkit.messageHandlers.parameter.postMessage({
-    id: 13,
-    value: 0.75
-  });
+  // window.webkit.messageHandlers.singularity.postMessage({
+  //   id: 13,
+  //   value: 0.75
+  // });
 
   // console.log("erik: ", gain);
   return (
@@ -25,7 +25,7 @@ function App() {
           <img src={viteLogo} className="vite" alt="Vite logo" />
         </div>
         <div>
-          <h1>Get started Erikxs</h1>
+          <h1>Get started Erik</h1>
           <p>
             Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
           </p>

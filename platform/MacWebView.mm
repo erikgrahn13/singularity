@@ -1,4 +1,6 @@
 #include "MacWebView.h"
+#include <dlfcn.h>
+#include <filesystem>
 
 @interface SingularityScriptMessageHandler : NSObject <WKScriptMessageHandlerWithReply>
 @end
@@ -43,6 +45,8 @@ void MacWebView::attach(void* parentWindow)
 
     // TODO: THIS SHOULD ONLY BE ENABLED FOR DEBUG BUILDS
     [configuration.preferences setValue:@YES forKey:@"developerExtrasEnabled"];
+    [configuration.preferences setValue:@YES
+                            forKey:@"allowFileAccessFromFileURLs"];
 
     SingularityScriptMessageHandler* handler =
         [[SingularityScriptMessageHandler alloc] init];
@@ -64,14 +68,36 @@ void MacWebView::attach(void* parentWindow)
     [parentView addSubview:webView];
 
     NSString* uri = [NSString stringWithUTF8String:uri_.c_str()];
-    NSURL* url = [NSURL URLWithString:uri];
-    NSURLRequest* request = [NSURLRequest requestWithURL:url];
-    [webView loadRequest:request];
+
+    if ([uri hasPrefix:@"http://"] || [uri hasPrefix:@"https://"])
+    {
+        NSURL* url = [NSURL URLWithString:uri];
+        [webView loadRequest:[NSURLRequest requestWithURL:url]];
+    }
+    else
+    {
+        NSURL* fileURL = [NSURL fileURLWithPath:uri];
+
+        [webView loadFileURL:fileURL
+            allowingReadAccessToURL:[fileURL URLByDeletingLastPathComponent]];
+    }
 }
 
-void MacWebView::loadUri(std::string_view uri)
+void MacWebView::navigate(std::string_view uri)
 {
     uri_ = uri;
+}
+
+std::string MacWebView::content_root() const
+{
+    static int anchor;
+    Dl_info info;
+    dladdr(&anchor, &info);
+
+    std::filesystem::path dllPath(info.dli_fname);
+    std::filesystem::path resourcePath = dllPath.parent_path().parent_path() / "Resources";
+
+    return resourcePath.string();
 }
 
 
