@@ -85,7 +85,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libopengl0
+          sudo apt-get install -y libgl1 libegl1 libopengl0 libgtk-3-0t64 libwebkit2gtk-4.1-0
       - name: Download plugin artifacts
         uses: actions/download-artifact@v4
         with:
@@ -120,7 +120,7 @@ jobs:
           esac
 
           curl -fsSL "https://github.com/Tracktion/pluginval/releases/download/v2.0.0-beta3/${asset}" -o pluginval.zip
-          unzip -q pluginval.zip -d pluginval
+          cmake -E chdir pluginval cmake -E tar xf ../pluginval.zip
 
           if [[ "${{ runner.os }}" == "Windows" ]]; then
             plugin_dll_dir="$(cd "${plugin_path}/Contents/x86_64-win" && pwd)"
