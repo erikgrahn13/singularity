@@ -12,6 +12,7 @@ SingularityVST3Editor::SingularityVST3Editor(
     Steinberg::Vst::EditController* controller)
     : Steinberg::Vst::EditorView(controller),
       SingularityEditor(
+        PLUGIN_CLASS::getParameters(),
 #if defined(__linux__)
           "xcb"
 #else
@@ -22,15 +23,33 @@ SingularityVST3Editor::SingularityVST3Editor(
     setRect({0, 0, 800, 800});
 }
 
-double SingularityVST3Editor::getParameter(unsigned int id)
+// double SingularityVST3Editor::getParameter(std::string_view name)
+// {
+//     return controller->normalizedParamToPlain(id, controller->getParamNormalized(id));
+// }
+
+// void SingularityVST3Editor::setParameter(std::string_view name, double value)
+// {
+//     const double normalized = controller->plainParamToNormalized(id, value);
+    
+//     controller->beginEdit(id);
+//     controller->setParamNormalized(id, normalized);
+//     controller->performEdit(id, normalized);
+//     controller->endEdit(id);
+// }
+
+double SingularityVST3Editor::getParameterById(unsigned int id)
 {
-    return controller->normalizedParamToPlain(id, controller->getParamNormalized(id));
+    return controller->normalizedParamToPlain(
+        id, controller->getParamNormalized(id));
 }
 
-void SingularityVST3Editor::setParameter(unsigned int id, double value)
+void SingularityVST3Editor::setParameterById(
+    unsigned int id, double value)
 {
-    const double normalized = controller->plainParamToNormalized(id, value);
-    
+    const double normalized =
+        controller->plainParamToNormalized(id, value);
+
     controller->beginEdit(id);
     controller->setParamNormalized(id, normalized);
     controller->performEdit(id, normalized);

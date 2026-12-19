@@ -11,13 +11,15 @@
 
 #include <memory>
 #include <optional>
+// #include PLUGIN_CLASS_HEADER
+// #include <type_traits>
 
-class SingularityEditor {
+class SingularityEditor : public IWebViewDelegate {
 public:
 
-    explicit SingularityEditor(const char* platform = nullptr);
-    virtual double getParameter(unsigned int ) = 0;
-    virtual void setParameter(unsigned int id, double value) = 0;
+    explicit SingularityEditor(std::span<const Parameter> parameters, const char* platform = nullptr);
+    double getParameter(std::string_view name) override;
+    void setParameter(std::string_view name, double value) override;
     virtual bool popUiAudioBlock(UiAudioBlock& block) = 0;
 
     void initializeView();
@@ -35,10 +37,15 @@ public:
         return webView_ ? webView_->getFileDescriptor() : -1;
     }
 #endif
-
+    virtual double getParameterById(unsigned int id) = 0;
+    virtual void setParameterById(unsigned int id, double value) = 0;
+    std::optional<unsigned int> findParameterId(std::string_view name);
     virtual void requestResize(int width, int height) = 0;
     virtual void dispatchAction(std::string_view name, const ActionValue& value) = 0;
 
 private:
     std::unique_ptr<IWebView> webView_;
+    std::vector<Parameter> parameterDefinitions_;
+    // using ParameterDefinitions = std::remove_cvref_t<decltype(PLUGIN_CLASS::getParameters())>;
+    // ParameterDefinitions parameterDefinitions_ = PLUGIN_CLASS::getParameters();
 };

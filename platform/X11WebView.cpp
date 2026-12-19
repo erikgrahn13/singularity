@@ -3,12 +3,12 @@
 #include <iostream>
 #include <filesystem>
 
-std::unique_ptr<IWebView> IWebView::createWebView(int height, int width)
+std::unique_ptr<IWebView> IWebView::createWebView(int height, int width, IWebViewDelegate& delegate)
 {
-    return std::make_unique<X11WebView>(height, width);
+    return std::make_unique<X11WebView>(height, width, delegate);
 }
 
-X11WebView::X11WebView(int height, int width) : IWebView(height, width)
+X11WebView::X11WebView(int height, int width, IWebViewDelegate& delegate) : IWebView(height, width, delegate)
 {
     // Use shared-memory buffers to avoid the GBM allocation failure.
     g_setenv("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1", TRUE);
@@ -92,21 +92,80 @@ void X11WebView::attach(void* parentWindow)
     auto* manager = webkit_web_view_get_user_content_manager(webView_);
     g_signal_connect(
         manager,
-        "script-message-received::singularity",
+        "script-message-with-reply-received::singularity",
         G_CALLBACK(+[](WebKitUserContentManager*,
-                    WebKitJavascriptResult* result,
-                    gpointer userData)
+                       JSCValue* message,
+                       WebKitScriptMessageReply* reply,
+                       gpointer userData) -> gboolean
         {
             auto* self = static_cast<X11WebView*>(userData);
-            JSCValue* message =
-                webkit_javascript_result_get_js_value(result);
 
-            // Parse and validate the parameter ID/value here,
-            // then forward them to the editor through a callback.
-            std::cerr << "hej erik" << std::endl;
+            JSCValue* typeProperty = jsc_value_object_get_property(message, "type");
+            JSCValue* idProperty = jsc_value_object_get_property(message, "id");
+            JSCValue* valueProperty = jsc_value_object_get_property(message, "value");
+
+            gchar* type = jsc_value_to_string(typeProperty);
+
+            if(g_strcmp0(type, "setParameter") == 0)
+            {
+                // const double id = jsc_value_to_double(idProperty);
+                gchar* id = jsc_value_to_string(idProperty);
+                const double value = jsc_value_to_double(valueProperty);
+
+                self->delegate_.setParameter(id, value);
+            }
+            else if(g_strcmp0(type, "getParameter") == 0)
+            {
+                // const double id = jsc_value_to_double(idProperty);
+                gchar* id = jsc_value_to_string(idProperty);
+
+                auto param = self->delegate_.getParameter(id);
+
+                JSCValue* response = jsc_value_new_number(jsc_value_get_context(message), param);
+                webkit_script_message_reply_return_value(reply, response);
+
+                g_free(id);
+                g_object_unref(response);
+            }
+
+            g_free(type);
+
+            g_object_unref(typeProperty);
+            g_object_unref(idProperty);
+            g_object_unref(valueProperty);
+
+            return TRUE;
         }),
         this);
-    webkit_user_content_manager_register_script_message_handler(manager, "parameter");
+    webkit_user_content_manager_register_script_message_handler_with_reply(manager, "singularity", nullptr);
+
+    const char* api = R"JS(
+        window.setParameter = function(name, value) {
+            return window.webkit.messageHandlers.singularity.postMessage({
+                type: 'setParameter',
+                id: name,
+                value
+            });
+        };
+
+        window.getParameter = function(name) {
+            return window.webkit.messageHandlers.singularity.postMessage({
+                type: 'getParameter',
+                id: name
+            });
+        };
+    )JS";
+
+    auto* script = webkit_user_script_new(
+        api,
+        WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
+        WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START,
+        nullptr,
+        nullptr);
+
+    webkit_user_content_manager_add_script(manager, script);
+    webkit_user_script_unref(script);
+
 
     auto* settings = webkit_web_view_get_settings(webView_);
     webkit_settings_set_enable_write_console_messages_to_stdout(settings, TRUE);

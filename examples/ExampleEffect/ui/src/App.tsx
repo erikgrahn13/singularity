@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 // import {getParameter} from  '../../../../singularity.ts'  
+import { setParameter, getParameter } from '../../../../singularity'
 
 function App() {
   const [count, setCount] = useState(0)
@@ -37,6 +38,10 @@ function App() {
         >
           Count is {count}
         </button>
+        <input type='range'value={await getParameter("Volume")}  onChange={event => setParameter("Volume", event.currentTarget.valueAsNumber)}>
+        </input>
+
+
         {/* <input
           type="range"
           min={-10}

@@ -1,8 +1,9 @@
 #include "SingularityEditor3.h"
 
-SingularityEditor::SingularityEditor(const char* /*platform*/)
+SingularityEditor::SingularityEditor(std::span<const Parameter> parameters, const char* /*platform*/)
+ : parameterDefinitions_(parameters.begin(), parameters.end())
 {
-    webView_ = IWebView::createWebView(800, 800);
+    webView_ = IWebView::createWebView(800, 800, *this);
 }
 
 void SingularityEditor::attachView(void* parentWindow)
@@ -42,4 +43,30 @@ void SingularityEditor::navigate(std::string_view uri)
         webView_->navigate(
             webView_->content_root() + "/" + std::string(uri));
     }
+}
+
+std::optional<unsigned int> SingularityEditor::findParameterId(std::string_view name)
+{
+    for (const auto& parameter : parameterDefinitions_)
+    {
+        if (parameter.name == name)
+            return parameter.id;
+    }
+
+    return std::nullopt;
+}
+
+double SingularityEditor::getParameter(std::string_view name)
+{
+    const auto id = findParameterId(name);
+
+    return getParameterById(*id);
+}
+
+void SingularityEditor::setParameter(
+    std::string_view name, double value)
+{
+    const auto id = findParameterId(name);
+
+    setParameterById(*id, value);
 }

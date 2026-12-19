@@ -7,7 +7,7 @@
 
 class X11WebView : public IWebView {
 public:
-    X11WebView(int height, int width);
+    X11WebView(int height, int width, IWebViewDelegate& delegate);
     ~X11WebView() override;
 
     void navigate(std::string_view url) override;
