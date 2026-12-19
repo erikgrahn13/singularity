@@ -3,7 +3,16 @@ include_guard(GLOBAL)
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _singularity_root_dir)
 set(SINGULARITY_ROOT_DIR "${_singularity_root_dir}" CACHE INTERNAL "" FORCE)
 
-include(FetchContent)
+add_library(WebView2::WebView2 STATIC IMPORTED GLOBAL)
+
+set_target_properties(WebView2::WebView2 PROPERTIES
+    IMPORTED_LOCATION
+        "${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib"
+    INTERFACE_INCLUDE_DIRECTORIES
+        "${webview2_SOURCE_DIR}/build/native/include"
+    INTERFACE_LINK_LIBRARIES
+        "version;shlwapi;ole32"
+)
 
 function(singularity_create_plugin target)
     set(oneValueArgs
@@ -56,16 +65,6 @@ function(singularity_create_plugin target)
             ${SINGULARITY_ROOT_DIR}/platform/WinWebView.cpp
         )
 
-        add_library(WebView2::WebView2 STATIC IMPORTED GLOBAL)
-
-        set_target_properties(WebView2::WebView2 PROPERTIES
-            IMPORTED_LOCATION
-                "${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib"
-            INTERFACE_INCLUDE_DIRECTORIES
-                "${webview2_SOURCE_DIR}/build/native/include"
-            INTERFACE_LINK_LIBRARIES
-                "version;shlwapi;ole32"
-        )
         target_link_libraries(${target} PRIVATE
             WebView2::WebView2
         )

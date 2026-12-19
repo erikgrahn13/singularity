@@ -7,10 +7,9 @@ if(APPLE)
 endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
-include(SingularityPlugin)
+include(FetchContent)
 
 if(WIN32)
-    include(FetchContent)
 
     FetchContent_Declare(
         webview2
@@ -20,6 +19,8 @@ if(WIN32)
 
     FetchContent_MakeAvailable(webview2)
 endif()
+
+include(SingularityPlugin)
 
 option(SINGULARITY_BUILD_EXAMPLES "Build the bundled example projects" OFF)
 
