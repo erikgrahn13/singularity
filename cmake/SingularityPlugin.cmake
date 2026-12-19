@@ -38,7 +38,7 @@ function(singularity_create_plugin target)
         )
     elseif(APPLE)
         target_sources(${target} PRIVATE
-           ${SINGULARITY_ROOT_DIR}/platform/MacWebView.h
+            ${SINGULARITY_ROOT_DIR}/platform/MacWebView.h
             ${SINGULARITY_ROOT_DIR}/platform/MacWebView.mm
         )
 
@@ -49,6 +49,25 @@ function(singularity_create_plugin target)
         target_link_libraries(${target} PRIVATE
             "-framework AppKit"
             "-framework WebKit"
+        )
+    elseif(WIN32)
+        target_sources(${target} PRIVATE
+            ${SINGULARITY_ROOT_DIR}/platform/WinWebView.h
+            ${SINGULARITY_ROOT_DIR}/platform/WinWebView.cpp
+        )
+
+        add_library(WebView2::WebView2 STATIC IMPORTED GLOBAL)
+
+        set_target_properties(WebView2::WebView2 PROPERTIES
+            IMPORTED_LOCATION
+                "${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib"
+            INTERFACE_INCLUDE_DIRECTORIES
+                "${webview2_SOURCE_DIR}/build/native/include"
+            INTERFACE_LINK_LIBRARIES
+                "version;shlwapi;ole32"
+        )
+        target_link_libraries(${target} PRIVATE
+            WebView2::WebView2
         )
     endif()
 

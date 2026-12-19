@@ -121,6 +121,18 @@
                     "ignoreFailures": true
                 }
             ]
+        },
+        {
+            "name": "Windows EditorHost ExampleEffect",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${command:cmake.buildDirectory}/bin/editorhost.exe",
+            "args": ["${command:cmake.buildDirectory}/examples/ExampleEffect/out/VST3/Example Effect.vst3"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+
+            "preLaunchTask": "CMake: build",
+            "externalConsole": false,
         }
     ]
 }

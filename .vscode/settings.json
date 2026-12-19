@@ -4,6 +4,8 @@
         "**/build": true,
         "**/external": false
     },
+
+    "cmake.generator": "Ninja",
     "cmake.configureSettings": {
         "SINGULARITY_BUILD_EXAMPLES": true,
         "SMTG_ENABLE_VST3_HOSTING_EXAMPLES":true,
