@@ -10,7 +10,7 @@
 
 class WinWebView : public IWebView {
 public:
-    WinWebView(int height, int width);
+    WinWebView(int height, int width, IWebViewDelegate& delegate);
     ~WinWebView() override;
 
     void navigate(std::string_view url) override;
