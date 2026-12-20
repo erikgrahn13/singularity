@@ -1,8 +1,11 @@
 #include "MacWebView.h"
+#include "SingularityParameter.h"
 #include <dlfcn.h>
 #include <filesystem>
+#include <variant>
 
 @interface SingularityScriptMessageHandler : NSObject <WKScriptMessageHandlerWithReply>
+@property(nonatomic, assign) IWebViewDelegate* delegate;
 @end
 
 @implementation SingularityScriptMessageHandler
@@ -13,26 +16,81 @@
 {
     NSLog(@"Requested parameter: %@", message.body);
 
-    replyHandler(@99, nil);
+    NSDictionary* body = message.body;
+    NSString* type = body[@"type"];
+    NSString* name = body[@"id"];
+
+    if ([type isEqualToString:@"setParameter"])
+    {
+        NSNumber* number = body[@"value"];
+        double value = [number doubleValue];
+
+        NSLog(@"Set parameter %@ to %f", name, value);
+        self.delegate->setParameter([name UTF8String], value);
+        replyHandler(nil, nil);
+    }
+    else if([type isEqualToString:@"getParameter"])
+    {
+        std::string id = std::string([name UTF8String]);
+        const auto& info = self.delegate->getParameterInfo(id);
+        const auto value = self.delegate->getParameter(id);
+
+        struct ParameterRange {
+            double min;
+            double max;
+        };
+
+        const auto range = std::visit(
+            [](const auto& definition) -> ParameterRange
+            {
+                using T = std::decay_t<decltype(definition)>;
+
+                if constexpr (std::is_same_v<T, ContinuousParameter> ||
+                                std::is_same_v<T, SteppedParameter>)
+                {
+                    return {static_cast<double>(definition.minValue),
+                            static_cast<double>(definition.maxValue)};
+                }
+                else if constexpr (std::is_same_v<T, BooleanParameter>)
+                {
+                    return {0.0, 1.0};
+                }
+                else if constexpr (std::is_same_v<T, ChoiceParameter>)
+                {
+                    return {0.0, definition.choices.empty()
+                        ? 0.0
+                        : static_cast<double>(definition.choices.size() - 1)};
+                }
+            },
+        info.definition);
+
+        replyHandler(@{
+            @"value": @(value),
+            @"min": @(range.min),
+            @"max": @(range.max),
+            @"unit": [NSString stringWithUTF8String:info.unit.c_str()]
+        }, nil);
+    }
+    return;
 }
 
 @end
 
-std::unique_ptr<IWebView> IWebView::createWebView(int height, int width)
+std::unique_ptr<IWebView> IWebView::createWebView(int height, int width, IWebViewDelegate& delegate)
 {
-    return std::make_unique<MacWebView>(height, width);
+    return std::make_unique<MacWebView>(height, width, delegate);
 }
 
-MacWebView::MacWebView(int height, int width)
-    : IWebView(height, width)
+MacWebView::MacWebView(int height, int width, IWebViewDelegate& delegate)
+    : IWebView(height, width, delegate)
 {
 }
 
 MacWebView::~MacWebView()
 {
-    [webView.configuration.userContentController
+    [webView_.configuration.userContentController
         removeScriptMessageHandlerForName:@"singularity"];
-    [webView removeFromSuperview];
+    [webView_ removeFromSuperview];
 }
 
 void MacWebView::attach(void* parentWindow)
@@ -50,35 +108,54 @@ void MacWebView::attach(void* parentWindow)
 
     SingularityScriptMessageHandler* handler =
         [[SingularityScriptMessageHandler alloc] init];
+    handler.delegate = &delegate_;
 
     [configuration.userContentController
         addScriptMessageHandlerWithReply:handler
                         contentWorld:[WKContentWorld pageWorld]
                                 name:@"singularity"];
 
-    WKWebView* webView = [[WKWebView alloc]
+    NSString* transportApi =
+        @"window.singularityPostMessage = function(message) {"
+        "    return window.webkit.messageHandlers.singularity.postMessage(message);"
+        "};";
+
+    WKUserScript* transportApiScript = [[WKUserScript alloc]
+        initWithSource:transportApi
+        injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+        forMainFrameOnly:YES];
+    [configuration.userContentController addUserScript:transportApiScript];
+
+    NSString* apiScript = [NSString stringWithUTF8String:JSParameterApi];
+    WKUserScript* parameterApiScript = [[WKUserScript alloc]
+        initWithSource:apiScript
+        injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+        forMainFrameOnly:YES];
+
+    [configuration.userContentController addUserScript:parameterApiScript];
+
+    webView_ = [[WKWebView alloc]
         initWithFrame:NSMakeRect(0, 0, width_, height_)
         configuration:configuration];
-    webView = webView;
 
     // Follow changes to the parent view's size.
-    webView.autoresizingMask =
+    webView_.autoresizingMask =
         NSViewWidthSizable | NSViewHeightSizable;
 
-    [parentView addSubview:webView];
+    [parentView addSubview:webView_];
 
     NSString* uri = [NSString stringWithUTF8String:uri_.c_str()];
 
     if ([uri hasPrefix:@"http://"] || [uri hasPrefix:@"https://"])
     {
         NSURL* url = [NSURL URLWithString:uri];
-        [webView loadRequest:[NSURLRequest requestWithURL:url]];
+        [webView_ loadRequest:[NSURLRequest requestWithURL:url]];
     }
     else
     {
         NSURL* fileURL = [NSURL fileURLWithPath:uri];
 
-        [webView loadFileURL:fileURL
+        [webView_ loadFileURL:fileURL
             allowingReadAccessToURL:[fileURL URLByDeletingLastPathComponent]];
     }
 }

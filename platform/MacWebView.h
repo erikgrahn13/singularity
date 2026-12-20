@@ -7,14 +7,13 @@
 
 class MacWebView : public IWebView {
 public:
-    MacWebView(int height, int width);
+    MacWebView(int height, int width, IWebViewDelegate& delegate);
     ~MacWebView() override;
 
     void attach(void* parentWindow) override;
     std::string content_root() const override;
     void navigate(std::string_view uri) override;
 
-
 private:
-    WKWebView* webView{nil};
+    WKWebView* webView_{nil};
 };

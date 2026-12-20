@@ -33,6 +33,63 @@ class IWebView {
     IWebView(int height, int width, IWebViewDelegate& delegate) : height_(height), width_(width), delegate_(delegate)
     {}
 
+    static inline constexpr char JSParameterApi[] = R"JS(
+        const parameterStates = new Map()
+
+        window.getParameter = function(name) {
+        if (parameterStates.has(name))
+            return parameterStates.get(name)
+
+        let value
+        const listeners = new Set()
+
+        function update(next) {
+            value = next
+            for (const listener of listeners)
+            listener(value)
+        }
+
+        const state = {
+            min: undefined,
+            max: undefined,
+            unit: undefined,
+
+            getValue() {
+            return value
+            },
+
+            setValue(next) {
+            update(next)
+            return window.singularityPostMessage({
+                type: 'setParameter',
+                id: name,
+                value: next,
+            })
+            },
+
+            subscribe(listener) {
+            listeners.add(listener)
+            listener(value)
+            return () => listeners.delete(listener)
+            },
+        }
+
+        parameterStates.set(name, state)
+
+        window.singularityPostMessage({
+            type: 'getParameter',
+            id: name,
+        }).then(info => {
+            state.min = info.min
+            state.max = info.max
+            state.unit = info.unit
+            update(info.value)
+        }).catch(console.error)
+
+        return state
+        }
+    )JS";
+
 protected:
     int height_;
     int width_;
