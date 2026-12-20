@@ -111,11 +111,12 @@ void X11WebView::attach(void* parentWindow)
 
             if(g_strcmp0(type, "setParameter") == 0)
             {
-                // const double id = jsc_value_to_double(idProperty);
                 gchar* id = jsc_value_to_string(idProperty);
                 const double value = jsc_value_to_double(valueProperty);
 
                 self->delegate_.setParameter(id, value);
+
+                g_object_unref(valueProperty);
             }
             else if(g_strcmp0(type, "getParameter") == 0)
             {
@@ -183,82 +184,36 @@ void X11WebView::attach(void* parentWindow)
 
             g_object_unref(typeProperty);
             g_object_unref(idProperty);
-            g_object_unref(valueProperty);
 
             return TRUE;
         }),
         this);
     webkit_user_content_manager_register_script_message_handler_with_reply(manager, "singularity", nullptr);
 
-    const char* api = R"JS(
-        const parameterStates = new Map()
-
-        window.getParameter = function(name) {
-        if (parameterStates.has(name))
-            return parameterStates.get(name)
-
-        let value
-        const listeners = new Set()
-
-        function update(next) {
-            value = next
-            for (const listener of listeners)
-            listener(value)
-        }
-
-        const state = {
-            min: undefined,
-            max: undefined,
-            unit: undefined,
-            ready: false,
-
-            getValue() {
-            return value
-            },
-
-            setValue(next) {
-            update(next)
-            return window.webkit.messageHandlers.singularity.postMessage({
-                type: 'setParameter',
-                id: name,
-                value: next,
-            })
-            },
-
-            subscribe(listener) {
-            listeners.add(listener)
-            listener(value)
-            return () => listeners.delete(listener)
-            },
-        }
-
-        parameterStates.set(name, state)
-
-        window.webkit.messageHandlers.singularity.postMessage({
-            type: 'getParameter',
-            id: name,
-        }).then(info => {
-            state.min = info.min
-            state.max = info.max
-            state.unit = info.unit
-            state.ready = true
-            update(info.value)
-        }).catch(console.error)
-
-        return state
-        }
+    const char* transportApi = R"JS(
+        window.singularityPostMessage = function(message) {
+            return window.webkit.messageHandlers.singularity.postMessage(message);
+        };
     )JS";
-
-    auto* script = webkit_user_script_new(
-        api,
+    auto* transportApiScript = webkit_user_script_new(
+        transportApi,
         WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
         WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START,
         nullptr,
         nullptr);
 
-    webkit_user_content_manager_add_script(manager, script);
-    webkit_user_script_unref(script);
+    webkit_user_content_manager_add_script(manager, transportApiScript);
+    webkit_user_script_unref(transportApiScript);
 
+    auto* parameterApiScript = webkit_user_script_new(
+        JSParameterApi,
+        WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
+        WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START,
+        nullptr,
+        nullptr);
+
+    webkit_user_content_manager_add_script(manager, parameterApiScript);
+    webkit_user_script_unref(parameterApiScript);
 
     auto* settings = webkit_web_view_get_settings(webView_);
     webkit_settings_set_enable_write_console_messages_to_stdout(settings, TRUE);
