@@ -20,6 +20,7 @@ public:
     explicit SingularityEditor(std::span<const Parameter> parameters, const char* platform = nullptr);
     double getParameter(std::string_view name) override;
     void setParameter(std::string_view name, double value) override;
+    const Parameter& getParameterInfo(std::string_view name) const override;
     virtual bool popUiAudioBlock(UiAudioBlock& block) = 0;
 
     void initializeView();

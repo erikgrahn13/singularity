@@ -3,11 +3,15 @@ import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
-// import {getParameter} from  '../../../../singularity.ts'  
-import { setParameter, getParameter } from '../../../../singularity'
 
 function App() {
   const [count, setCount] = useState(0)
+
+  const gain = getParameter('Volume');
+  const [value, setValue] = useState(gain.getValue())
+
+  // console.log(gain);
+  useEffect(() => gain.subscribe(setValue), [gain])
 
   // const gain = useParameter('Volume');
   // const gain = await getParameter('Volume');
@@ -38,9 +42,15 @@ function App() {
         >
           Count is {count}
         </button>
-        <input type='range'value={await getParameter("Volume")}  onChange={event => setParameter("Volume", event.currentTarget.valueAsNumber)}>
-        </input>
-
+        <input
+          type="range"
+          min={gain.min}
+          max={gain.max}
+          step={0.1}
+          disabled={!gain.ready}
+          value={value ?? 0}
+          onChange={event => gain.setValue(event.currentTarget.valueAsNumber)}
+        />
 
         {/* <input
           type="range"

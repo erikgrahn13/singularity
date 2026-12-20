@@ -4,6 +4,8 @@
 #include <string_view>
 #include <string>
 
+struct Parameter;
+
 class IWebViewDelegate
 {
 public:
@@ -11,6 +13,7 @@ public:
 
     virtual double getParameter(std::string_view name) = 0;
     virtual void setParameter(std::string_view name, double value) = 0;
+    virtual const Parameter& getParameterInfo(std::string_view name) const = 0;
 };
 
 class IWebView {

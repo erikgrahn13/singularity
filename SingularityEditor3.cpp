@@ -70,3 +70,12 @@ void SingularityEditor::setParameter(
 
     setParameterById(*id, value);
 }
+
+const Parameter &SingularityEditor::getParameterInfo(std::string_view name) const
+{
+    for (const auto& parameter : parameterDefinitions_)
+    {
+        if (parameter.name == name)
+            return parameter;
+    }
+}

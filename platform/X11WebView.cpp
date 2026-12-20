@@ -1,7 +1,10 @@
 #include "X11WebView.h"
+#include "SingularityParameter.h"
 #include <dlfcn.h>
 #include <iostream>
 #include <filesystem>
+#include <variant>
+#include <type_traits>
 
 std::unique_ptr<IWebView> IWebView::createWebView(int height, int width, IWebViewDelegate& delegate)
 {
@@ -116,12 +119,60 @@ void X11WebView::attach(void* parentWindow)
             }
             else if(g_strcmp0(type, "getParameter") == 0)
             {
-                // const double id = jsc_value_to_double(idProperty);
                 gchar* id = jsc_value_to_string(idProperty);
 
-                auto param = self->delegate_.getParameter(id);
+                const auto& info = self->delegate_.getParameterInfo(id);
+                const auto value = self->delegate_.getParameter(id);
 
-                JSCValue* response = jsc_value_new_number(jsc_value_get_context(message), param);
+                struct ParameterRange
+                {
+                    double min;
+                    double max;
+                };
+
+                const auto range = std::visit(
+                    [](const auto& definition) -> ParameterRange
+                    {
+                        using T = std::decay_t<decltype(definition)>;
+
+                        if constexpr (std::is_same_v<T, ContinuousParameter> ||
+                                      std::is_same_v<T, SteppedParameter>)
+                        {
+                            return {static_cast<double>(definition.minValue),
+                                    static_cast<double>(definition.maxValue)};
+                        }
+                        else if constexpr (std::is_same_v<T, BooleanParameter>)
+                        {
+                            return {0.0, 1.0};
+                        }
+                        else if constexpr (std::is_same_v<T, ChoiceParameter>)
+                        {
+                            return {0.0, definition.choices.empty()
+                                ? 0.0
+                                : static_cast<double>(definition.choices.size() - 1)};
+                        }
+                    },
+                    info.definition);
+
+                auto* context = jsc_value_get_context(message);
+                auto* response = jsc_value_new_object(context, nullptr, nullptr);
+
+                auto* property = jsc_value_new_number(context, value);
+                jsc_value_object_set_property(response, "value", property);
+                g_object_unref(property);
+
+                property = jsc_value_new_number(context, range.min);
+                jsc_value_object_set_property(response, "min", property);
+
+                property = jsc_value_new_number(context, range.max);
+                jsc_value_object_set_property(response, "max", property);
+
+                g_object_unref(property);
+
+                auto* unit = jsc_value_new_string(context, info.unit.c_str());
+                jsc_value_object_set_property(response, "unit", unit);
+                g_object_unref(unit);
+
                 webkit_script_message_reply_return_value(reply, response);
 
                 g_free(id);
@@ -140,20 +191,62 @@ void X11WebView::attach(void* parentWindow)
     webkit_user_content_manager_register_script_message_handler_with_reply(manager, "singularity", nullptr);
 
     const char* api = R"JS(
-        window.setParameter = function(name, value) {
+        const parameterStates = new Map()
+
+        window.getParameter = function(name) {
+        if (parameterStates.has(name))
+            return parameterStates.get(name)
+
+        let value
+        const listeners = new Set()
+
+        function update(next) {
+            value = next
+            for (const listener of listeners)
+            listener(value)
+        }
+
+        const state = {
+            min: undefined,
+            max: undefined,
+            unit: undefined,
+            ready: false,
+
+            getValue() {
+            return value
+            },
+
+            setValue(next) {
+            update(next)
             return window.webkit.messageHandlers.singularity.postMessage({
                 type: 'setParameter',
                 id: name,
-                value
-            });
-        };
+                value: next,
+            })
+            },
 
-        window.getParameter = function(name) {
-            return window.webkit.messageHandlers.singularity.postMessage({
-                type: 'getParameter',
-                id: name
-            });
-        };
+            subscribe(listener) {
+            listeners.add(listener)
+            listener(value)
+            return () => listeners.delete(listener)
+            },
+        }
+
+        parameterStates.set(name, state)
+
+        window.webkit.messageHandlers.singularity.postMessage({
+            type: 'getParameter',
+            id: name,
+        }).then(info => {
+            state.min = info.min
+            state.max = info.max
+            state.unit = info.unit
+            state.ready = true
+            update(info.value)
+        }).catch(console.error)
+
+        return state
+        }
     )JS";
 
     auto* script = webkit_user_script_new(
