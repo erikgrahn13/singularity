@@ -153,7 +153,7 @@ void X11WebView::attach(void* parentWindow)
                                 : static_cast<double>(definition.choices.size() - 1)};
                         }
                     },
-                    info.definition);
+                info.definition);
 
                 auto* context = jsc_value_get_context(message);
                 auto* response = jsc_value_new_object(context, nullptr, nullptr);
