@@ -28,7 +28,7 @@ public:
     void attachView(void* parentWindow);
     void showWindow();
     void setData(std::string_view name, const ActionValue& value);
-    void notifyParameterChanged(const std::string& name);
+    void notifyParameterChanged(const std::string& name, double value);
     std::optional<unsigned int> hitTestHelper(int xPos, int yPos);
 
     protected:

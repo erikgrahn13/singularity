@@ -15,6 +15,7 @@ public:
 
     int getFileDescriptor() const override;
     void attach(void* parentWindow) override;
+    void notifyParameterChanged(std::string_view name, double value) override;
 
 private:
     GtkWidget* plug_{nullptr};

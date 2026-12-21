@@ -23,6 +23,7 @@ class IWebView {
     virtual void navigate(std::string_view url) = 0;
     virtual std::string content_root() const = 0;
     virtual void attach(void* parentWindow) = 0;
+    virtual void notifyParameterChanged(std::string_view name, double value) = 0;
 
     virtual ~IWebView() = default;
 
@@ -35,6 +36,11 @@ class IWebView {
 
     static inline constexpr char JSParameterApi[] = R"JS(
         const parameterStates = new Map()
+        const parameterUpdates = new Map()
+
+        window.singularityParameterChanged = function(name, value) {
+            parameterUpdates.get(name)?.(value)
+        }
 
         window.getParameter = function(name) {
         if (parameterStates.has(name))
@@ -75,6 +81,7 @@ class IWebView {
         }
 
         parameterStates.set(name, state)
+        parameterUpdates.set(name, update)
 
         window.singularityPostMessage({
             type: 'getParameter',

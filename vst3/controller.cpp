@@ -201,7 +201,7 @@ tresult PLUGIN_API VST3Controller::setParamNormalized (Steinberg::Vst::ParamID t
     if (result == kResultOk && editor_)
     {
         auto name = parameters.getParameter(tag)->getInfo().title;
-        editor_->notifyParameterChanged(Steinberg::Vst::StringConvert::convert(name));
+        editor_->notifyParameterChanged(Steinberg::Vst::StringConvert::convert(name), normalizedParamToPlain(tag, value));
     }
 
     return result;

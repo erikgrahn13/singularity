@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <variant>
 #include <type_traits>
+#include <format>
 
 std::unique_ptr<IWebView> IWebView::createWebView(int height, int width, IWebViewDelegate& delegate)
 {
@@ -238,6 +239,26 @@ void X11WebView::attach(void* parentWindow)
 
     gtk_widget_grab_focus(GTK_WIDGET(webView_));
     gtk_widget_show_all(plug_);
+}
+
+void X11WebView::notifyParameterChanged(std::string_view name, double value)
+{
+    if (!webView_)
+        return;
+
+    gchar* encodedName = g_uri_escape_string(std::string(name).c_str(), nullptr, FALSE);
+
+    const std::string script = std::format(
+        "window.singularityParameterChanged(decodeURIComponent('{}'), {});",
+        encodedName, value);
+
+    g_free(encodedName);
+
+    webkit_web_view_evaluate_javascript(
+        webView_,
+        script.c_str(),
+        script.size(),
+        nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 
 int X11WebView::getFileDescriptor() const

@@ -21,9 +21,9 @@ void SingularityEditor::setData(std::string_view /*name*/, const ActionValue& /*
     // TODO: Forward action results when the JavaScript bridge is implemented.
 }
 
-void SingularityEditor::notifyParameterChanged(const std::string& /*name*/)
+void SingularityEditor::notifyParameterChanged(const std::string& name, double value)
 {
-    // TODO: Forward parameter changes when the JavaScript bridge is implemented.
+    webView_->notifyParameterChanged(name, value);
 }
 
 std::optional<unsigned int> SingularityEditor::hitTestHelper(int /*xPos*/, int /*yPos*/)
