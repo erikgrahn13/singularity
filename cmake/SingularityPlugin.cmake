@@ -61,8 +61,9 @@ function(singularity_create_plugin target)
             ${SINGULARITY_ROOT_DIR}/platform/MacWebView.mm
         )
 
-        target_compile_options(${target} PRIVATE
-            "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>"
+        set_property(
+            SOURCE "${SINGULARITY_ROOT_DIR}/platform/MacWebView.mm"
+            APPEND PROPERTY COMPILE_OPTIONS -fobjc-arc
         )
 
         target_link_libraries(${target} PRIVATE
