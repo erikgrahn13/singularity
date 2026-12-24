@@ -30,7 +30,7 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSINGULARITY_BUILD_EXAMPLES=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSINGULARITY_BUILD_EXAMPLES=ON -DSMTG_CREATE_PLUGIN_LINK=OFF
 
       - name: Build
         run: cmake --build build --config Release --target ExampleEffect_VST3 ExampleInstrument_VST3
