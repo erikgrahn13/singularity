@@ -23,21 +23,6 @@ SingularityVST3Editor::SingularityVST3Editor(
     setRect({0, 0, 800, 800});
 }
 
-// double SingularityVST3Editor::getParameter(std::string_view name)
-// {
-//     return controller->normalizedParamToPlain(id, controller->getParamNormalized(id));
-// }
-
-// void SingularityVST3Editor::setParameter(std::string_view name, double value)
-// {
-//     const double normalized = controller->plainParamToNormalized(id, value);
-    
-//     controller->beginEdit(id);
-//     controller->setParamNormalized(id, normalized);
-//     controller->performEdit(id, normalized);
-//     controller->endEdit(id);
-// }
-
 double SingularityVST3Editor::getParameterById(unsigned int id)
 {
     return controller->normalizedParamToPlain(
@@ -50,15 +35,25 @@ void SingularityVST3Editor::setParameterById(
     const double normalized =
         controller->plainParamToNormalized(id, value);
 
-    controller->beginEdit(id);
     controller->setParamNormalized(id, normalized);
     controller->performEdit(id, normalized);
-    controller->endEdit(id);
 }
 
 bool SingularityVST3Editor::popUiAudioBlock(UiAudioBlock &block)
 {
     return static_cast<VST3Controller*>(getController())->popUiAudioBlock(block);
+}
+
+void SingularityVST3Editor::beginGesture(std::string_view name)
+{
+    const auto id = findParameterId(name);
+    controller->beginEdit(*id);
+}
+
+void SingularityVST3Editor::endGesture(std::string_view name)
+{
+    const auto id = findParameterId(name);
+    controller->endEdit(*id);
 }
 
 Steinberg::tresult PLUGIN_API SingularityVST3Editor::findParameter(Steinberg::int32 xPos, Steinberg::int32 yPos, Steinberg::Vst::ParamID &resultTag)

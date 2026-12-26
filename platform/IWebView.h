@@ -11,6 +11,9 @@ class IWebViewDelegate
 public:
     virtual ~IWebViewDelegate() = default;
 
+    virtual void beginGesture(std::string_view name) = 0;
+    virtual void endGesture(std::string_view name) = 0;
+
     virtual double getParameter(std::string_view name) = 0;
     virtual void setParameter(std::string_view name, double value) = 0;
     virtual const Parameter& getParameterInfo(std::string_view name) const = 0;
@@ -77,6 +80,20 @@ class IWebView {
             listeners.add(listener)
             listener(value)
             return () => listeners.delete(listener)
+            },
+
+            beginGesture() {
+                return window.singularityPostMessage({
+                    type: 'beginGesture',
+                    id: name,
+                })
+            },
+
+            endGesture() {
+                return window.singularityPostMessage({
+                    type: 'endGesture',
+                    id: name,
+                })
             },
         }
 

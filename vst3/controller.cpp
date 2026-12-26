@@ -246,9 +246,25 @@ void VST3Controller::setParameter(unsigned int id, double value)
 
     const double normalized = parameter->toNormalized(value);
 
-    beginEdit(id);
     setParamNormalized(id, normalized);
     performEdit(id, normalized);
+}
+
+void VST3Controller::beginGesture(unsigned int id)
+{
+    auto* parameter = getParameterObject(id);
+    if(!parameter)
+        return;
+
+    beginEdit(id);
+}
+
+void VST3Controller::endGesture(unsigned int id)
+{
+    auto* parameter = getParameterObject(id);
+    if(!parameter)
+        return;
+
     endEdit(id);
 }
 

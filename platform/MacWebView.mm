@@ -29,6 +29,18 @@
         self.delegate->setParameter([name UTF8String], value);
         replyHandler(nil, nil);
     }
+    else if([type isEqualToString:@"beginGesture"])
+    {
+        NSLog(@"beginGesture called: %@", name);
+        self.delegate->beginGesture([name UTF8String]);
+        replyHandler(nil, nil);
+    }
+    else if([type isEqualToString:@"endGesture"])
+    {
+        NSLog(@"endGesture called: %@", name);
+        self.delegate->endGesture([name UTF8String]);
+        replyHandler(nil, nil);
+    }
     else if([type isEqualToString:@"getParameter"])
     {
         std::string id = std::string([name UTF8String]);
@@ -175,6 +187,31 @@ std::string MacWebView::content_root() const
     std::filesystem::path resourcePath = dllPath.parent_path().parent_path() / "Resources";
 
     return resourcePath.string();
+}
+
+void MacWebView::notifyParameterChanged(std::string_view name, double value)
+{
+    if (!webView_)
+        return;
+
+    NSString* parameterName = [[NSString alloc]
+        initWithBytes:name.data()
+        length:name.size()
+        encoding:NSUTF8StringEncoding];
+
+    if (!parameterName)
+        return;
+
+    [webView_
+        callAsyncJavaScript:
+            @"window.singularityParameterChanged(name, value);"
+        arguments:@{
+            @"name": parameterName,
+            @"value": @(value)
+        }
+        inFrame:nil
+        inContentWorld:[WKContentWorld pageWorld]
+        completionHandler:nil];
 }
 
 

@@ -28,6 +28,9 @@ class SingularityVST3Editor : public Steinberg::Vst::EditorView,
     void setParameterById(unsigned int id, double value) override;
     bool popUiAudioBlock(UiAudioBlock& block) override;
 
+    void beginGesture(std::string_view name) override;
+    void endGesture(std::string_view name) override;
+
     Steinberg::tresult PLUGIN_API setContentScaleFactor(ScaleFactor factor) SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API isPlatformTypeSupported(Steinberg::FIDString type) SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API canResize() SMTG_OVERRIDE;
@@ -36,8 +39,6 @@ class SingularityVST3Editor : public Steinberg::Vst::EditorView,
 
     // IParameterFinder
 	Steinberg::tresult PLUGIN_API findParameter (Steinberg::int32 xPos, Steinberg::int32 yPos, Steinberg::Vst::ParamID& resultTag) override;
-
-    
 
 #if defined(__linux__)
     Steinberg::tresult PLUGIN_API setFrame(Steinberg::IPlugFrame* frame) SMTG_OVERRIDE;

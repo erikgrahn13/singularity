@@ -56,7 +56,12 @@ function App() {
           max={parameter.max}
           step={0.1}
           value={parameter.value ?? 0}
-          onChange={event => gain.setValue(event.currentTarget.valueAsNumber)}
+            onPointerDown={() => gain.beginGesture()}
+            onChange={event => {
+              gain.setValue(event.currentTarget.valueAsNumber);
+            }}
+            onPointerUp={() => gain.endGesture()}
+            onPointerCancel={() => gain.endGesture()}
         />
 
         {/* <input

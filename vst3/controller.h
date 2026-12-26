@@ -51,9 +51,8 @@ public:
     void PLUGIN_API queueClosed(Steinberg::Vst::DataExchangeUserContextID userContextID) SMTG_OVERRIDE;
     void PLUGIN_API onDataExchangeBlocksReceived(Steinberg::Vst::DataExchangeUserContextID userContextID, uint32_t numBlocks, Steinberg::Vst::DataExchangeBlock* blocks, Steinberg::TBool onBackgroundThread) SMTG_OVERRIDE;
 
-
-
-
+    void beginGesture(unsigned int id);
+    void endGesture(unsigned int id);
     double getParameter(unsigned int id);
     void setParameter(unsigned int id, double value);
     void sendAction(std::string_view name, const ActionValue& value);

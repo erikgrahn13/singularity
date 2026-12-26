@@ -47,6 +47,4 @@ public:
 private:
     std::unique_ptr<IWebView> webView_;
     std::vector<Parameter> parameterDefinitions_;
-    // using ParameterDefinitions = std::remove_cvref_t<decltype(PLUGIN_CLASS::getParameters())>;
-    // ParameterDefinitions parameterDefinitions_ = PLUGIN_CLASS::getParameters();
 };
